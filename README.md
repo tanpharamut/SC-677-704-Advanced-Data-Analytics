@@ -4,7 +4,7 @@
 
 ### การวิเคราะห์ข้อมูลขั้นสูง
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-017CEE?logo=apacheairflow&logoColor=white)
 ![Apache Spark](https://img.shields.io/badge/Apache%20Spark-E25A1C?logo=apachespark&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
@@ -193,7 +193,7 @@ Data pipeline, big data analytics, unstructured data analysis, multivariate data
 
 ### ขั้นที่ 1 · ติดตั้ง Python และ Git
 
-ดาวน์โหลดและติดตั้ง Python **3.12 ขึ้นไป** จาก [python.org](https://www.python.org/downloads/) และ Git จาก [git-scm.com](https://git-scm.com/downloads) แล้วตรวจสอบเวอร์ชัน:
+ดาวน์โหลดและติดตั้ง Python **3.11 ขึ้นไป** (แนะนำ 3.13 ซึ่งทดสอบแล้ว) จาก [python.org](https://www.python.org/downloads/) และ Git จาก [git-scm.com](https://git-scm.com/downloads) แล้วตรวจสอบเวอร์ชัน:
 
 ```bash
 python --version    # macOS / Linux ใช้ python3 --version
@@ -201,7 +201,7 @@ git --version
 ```
 
 > - ตอนติดตั้ง Python บน Windows ให้ติ๊ก **Add python.exe to PATH**
-> - `requirements.txt` ล็อก numpy 2.5 ซึ่งต้องใช้ Python 3.12 ขึ้นไป (ทดสอบแล้วกับ Python 3.13)
+> - ต้องใช้ 3.11 ขึ้นไป เพราะ pandas 3 และ Apache Airflow 3 ไม่รองรับเวอร์ชันที่ต่ำกว่านี้
 
 ### ขั้นที่ 2 · Clone โปรเจกต์ลงเครื่อง
 
@@ -243,23 +243,57 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+`requirements.txt` ระบุเฉพาะชื่อแพ็กเกจ ไม่ล็อกเวอร์ชัน pip จะเลือกเวอร์ชันล่าสุดที่เข้ากับ Python ของเครื่องให้เอง
+
+| แพ็กเกจ | ใช้ทำอะไร |
+| --- | --- |
+| `pandas` | จัดการข้อมูลแบบตาราง (DataFrame) อ่าน ทำความสะอาด และสรุปข้อมูล |
+| `numpy` | คำนวณเชิงตัวเลขด้วยอาร์เรย์และเมทริกซ์ |
+| `matplotlib` | วาดกราฟพื้นฐาน |
+| `seaborn` | วาดกราฟเชิงสถิติที่สวยงามบนพื้นฐาน matplotlib |
+| `scikit-learn` | สร้างและประเมินแบบจำลองการเรียนรู้ของเครื่อง |
+| `statsmodels` | แบบจำลองทางสถิติ การถดถอย และการทดสอบสมมติฐาน |
+| `openpyxl` | อ่านและเขียนไฟล์ Excel (`.xlsx`) ผ่าน pandas |
+| `jupyter` | เปิดใช้งาน Jupyter Notebook |
+
 ตรวจว่าติดตั้งครบ แล้วเปิด Jupyter Notebook:
 
 ```bash
-python -c "import pandas, numpy, requests; print('OK', pandas.__version__, numpy.__version__)"
+python -c "import pandas, numpy, matplotlib, seaborn, sklearn, statsmodels, openpyxl; print('OK')"
 jupyter notebook
 ```
 
+### ขั้นที่ 5 · ติดตั้ง Apache Airflow (ใช้ในแล็บสายท่อข้อมูล)
+
+Airflow มีแพ็กเกจที่ต้องใช้ร่วมจำนวนมาก จึงต้องติดตั้งพร้อม **ไฟล์ constraints** ของ Airflow ซึ่งกำหนดเวอร์ชันที่ทดสอบแล้วว่าเข้ากันได้ (เปิด venv ก่อนรัน):
+
+```bash
+pip install "apache-airflow==3.4.0" --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.13.txt"
+```
+
+> ตัวเลขท้าย URL (`constraints-3.13.txt`) คือเวอร์ชัน Python ถ้าเครื่องใช้ Python 3.12 ให้เปลี่ยนเป็น `constraints-3.12.txt`
+
+ตรวจว่าติดตั้งสำเร็จ:
+
+```bash
+python -c "import airflow; from airflow.sdk import dag, task; print('Airflow', airflow.__version__)"
+```
+
+| ระบบปฏิบัติการ | สิ่งที่ทำได้ |
+| --- | --- |
+| **Windows** | ใช้ **เขียนโค้ด DAG** ได้ (import และ autocomplete) แต่ **รันคำสั่ง `airflow` ไม่ได้** เพราะ Airflow ใช้ส่วนที่มีเฉพาะบน Linux/macOS (ขึ้น error `No module named 'fcntl'`) |
+| **macOS / Linux / WSL2** | ใช้ได้ครบ รัน `airflow standalone` แล้วเปิดหน้าเว็บที่ `http://localhost:8080` |
+
+> - ตอน import บน Windows จะขึ้น `RuntimeWarning: Airflow currently can be run on POSIX-compliant Operating Systems` เป็นคำเตือนปกติ ไม่ใช่ error
+> - Airflow สร้างโฟลเดอร์ `airflow` ใน home ของผู้ใช้ (เช่น `C:\Users\<ชื่อผู้ใช้>\airflow`) ไว้เก็บค่าตั้งและ log เปลี่ยนตำแหน่งได้ด้วยตัวแปร `AIRFLOW_HOME`
+> - ถ้าต้องรัน DAG บน Windows ให้ติดตั้ง WSL2 หรือ Docker ตาม [คู่มือของ Airflow](https://airflow.apache.org/docs/apache-airflow/stable/start.html)
+
 ### หมายเหตุสำหรับแล็บถัดไป
 
-- ติดตั้งแพ็กเกจเพิ่มเมื่อไร ให้รัน `pip freeze > requirements.txt` ใหม่แล้ว commit ไฟล์นี้ด้วยทุกครั้ง
-- หลัง freeze บน Windows ให้เติมเงื่อนไขท้าย 2 บรรทัดนี้ เพื่อให้ macOS / Linux ติดตั้งได้ (ทั้งสองเป็นแพ็กเกจเฉพาะ Windows)
-  ```text
-  colorama==0.4.6; sys_platform == "win32"
-  pywinpty==3.1.2; os_name == "nt"
-  ```
+- **เพิ่มไลบรารีใหม่:** พิมพ์ชื่อแพ็กเกจลงใน `requirements.txt` บรรทัดละ 1 ตัว แล้วรัน `pip install -r requirements.txt` และ commit ไฟล์นี้ด้วย
+- **ไม่ใส่ `apache-airflow` ลงใน `requirements.txt`** เพราะต้องติดตั้งพร้อม constraints ตามขั้นที่ 5 ถ้าสร้าง `.venv` ใหม่ ให้ติดตั้ง Airflow ซ้ำหลังขั้นที่ 4
+- **ถ้าต้องการล็อกเวอร์ชันทุกตัว** ใช้ `pip freeze > requirements.txt` แทนได้ แต่ถ้า freeze บน Windows ต้องเติม `; os_name == "nt"` ท้ายบรรทัด `pywinpty` เพราะเป็นแพ็กเกจเฉพาะ Windows เครื่อง macOS / Linux จะได้ติดตั้งผ่าน
 - **PySpark** ต้องติดตั้ง Java (JDK 17) และตั้งค่า `JAVA_HOME` ก่อนใช้งาน
-- **Apache Airflow** ไม่รองรับ Windows โดยตรง ให้รันผ่าน WSL2 หรือ Docker ตาม [คู่มือของ Airflow](https://airflow.apache.org/docs/apache-airflow/stable/start.html)
 
 ---
 
@@ -276,8 +310,10 @@ jupyter notebook
 | `pip uninstall <แพ็กเกจ>` | ถอนการติดตั้งแพ็กเกจ |
 | `pip list` | แสดงแพ็กเกจทั้งหมดที่ติดตั้งใน venv พร้อมเวอร์ชัน |
 | `pip show <แพ็กเกจ>` | ดูรายละเอียดของแพ็กเกจ เช่น เวอร์ชัน ตำแหน่งที่ติดตั้ง และแพ็กเกจที่ต้องใช้ร่วมกัน |
-| `pip freeze > requirements.txt` | ส่งออกรายชื่อแพ็กเกจในรูป `ชื่อ==เวอร์ชัน` ลงไฟล์ เพื่อให้เครื่องอื่นสร้างสภาพแวดล้อมเดียวกันได้ |
-| `pip install -r requirements.txt` | ติดตั้งแพ็กเกจทุกตัวตามเวอร์ชันในไฟล์ ใช้หลัง clone repo ลงเครื่องใหม่ |
+| `pip check` | ตรวจว่าแพ็กเกจที่ติดตั้งขัดกันหรือขาดตัวที่ต้องใช้ร่วมหรือไม่ |
+| `pip freeze > requirements.txt` | ส่งออกรายชื่อแพ็กเกจในรูป `ชื่อ==เวอร์ชัน` ลงไฟล์ เพื่อให้เครื่องอื่นสร้างสภาพแวดล้อมเดียวกันได้ทุกเวอร์ชัน |
+| `pip install -r requirements.txt` | ติดตั้งแพ็กเกจทุกตัวที่ระบุในไฟล์ (ถ้าระบุเวอร์ชันไว้จะได้เวอร์ชันนั้น) ใช้หลัง clone repo ลงเครื่องใหม่ |
+| `pip install <แพ็กเกจ> --constraint <ไฟล์หรือ URL>` | ติดตั้งโดยบังคับเวอร์ชันของแพ็กเกจที่ต้องใช้ร่วมตามไฟล์ constraints ใช้กับ Airflow |
 
 > **ทำไมไม่ commit โฟลเดอร์ `.venv`** เพราะมีขนาดใหญ่และผูกกับเครื่องและระบบปฏิบัติการที่สร้าง จึงใส่ไว้ใน `.gitignore` แล้ว commit เฉพาะ `requirements.txt` ซึ่งใช้สร้าง venv ขึ้นใหม่ได้ทุกเครื่อง
 
@@ -288,8 +324,10 @@ jupyter notebook
 ```text
 SC-677-704-Advanced-Data-Analytics/
 ├── README.md
+├── README_LAB.md                       # บันทึกคำสั่งที่ใช้ในคาบปฏิบัติการ
+├── MARKDOWN_CHEATSHEET.md              # สรุปคำสั่ง Markdown
 ├── .gitignore
-├── requirements.txt                    # รายชื่อไลบรารี Python (pip freeze)
+├── requirements.txt                    # รายชื่อไลบรารี Python
 ├── .venv/                              # virtual environment (ไม่ถูก track)
 ├── docs/                               # เอกสารประกอบรายวิชา
 │   └── SC677704_Course_Specification.pdf
@@ -311,7 +349,9 @@ SC-677-704-Advanced-Data-Analytics/
 | ไฟล์ / โฟลเดอร์ | คำอธิบาย |
 | --- | --- |
 | [`docs/`](docs) | เอกสารประกอบรายวิชา เช่น [Course Specification (มคอ.3)](docs/SC677704_Course_Specification.pdf) และสไลด์ประกอบการสอน |
-| [`requirements.txt`](requirements.txt) | รายชื่อและเวอร์ชันของไลบรารี Python ที่ใช้ ติดตั้งด้วย `pip install -r requirements.txt` |
+| [`README_LAB.md`](README_LAB.md) | บันทึกคำสั่งและโค้ดที่ใช้ในคาบปฏิบัติการ |
+| [`MARKDOWN_CHEATSHEET.md`](MARKDOWN_CHEATSHEET.md) | สรุปไวยากรณ์ Markdown และ GitHub Flavored Markdown ที่ใช้บ่อย สำหรับเขียน README และบันทึกแล็บ |
+| [`requirements.txt`](requirements.txt) | รายชื่อไลบรารี Python ที่ใช้ (ไม่ล็อกเวอร์ชัน) ติดตั้งด้วย `pip install -r requirements.txt` ส่วน Airflow ติดตั้งแยกตามขั้นที่ 5 |
 | [`labs/Lab01-python-venv-git-setup/`](labs/Lab01-python-venv-git-setup) | ใบงาน Lab 01 การตั้งค่า venv และ Git & GitHub (ผลงานคือ `README.md`, `.gitignore` และ `requirements.txt` ที่ราก repo) |
 | [`labs/`](labs) | โค้ดและ notebook ของงานปฏิบัติการ L1–L7 แยกโฟลเดอร์ตามรหัสงานใน Course Specification |
 | [`self-study-bi/`](self-study-bi) | สไลด์และไฟล์สาธิตเครื่องมือ BI ที่ได้รับมอบหมาย |
