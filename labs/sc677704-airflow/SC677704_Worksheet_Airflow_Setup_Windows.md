@@ -13,6 +13,17 @@
 
 ---
 
+## เลือกวิธีติดตั้ง
+
+| วิธี | รัน Airflow และทำใบงานได้ครบ | เหมาะกับ | ขั้นตอน |
+| --- | :---: | --- | --- |
+| **A. WSL2 + Ubuntu** | ✅ | ทำใบงานและถ่ายภาพหน้าจอส่งงาน | ข้อ 0–11 |
+| **B. `.venv` บน Windows ด้วย Python (pip)** | ❌ เขียนและตรวจโค้ดได้อย่างเดียว | เขียน DAG ใน VS Code บน Windows ให้ import และ autocomplete ได้ | [ข้อ 12](#12-ทางเลือก-ติดตั้ง-airflow-ใน-venv-บน-windows-ด้วย-python) |
+
+> ต้องทำ **วิธี A** เพื่อส่งงาน ส่วนวิธี B เป็นตัวเสริม ทำทั้งสองวิธีพร้อมกันได้ เช่น เขียนโค้ดบน Windows แล้วคัดลอกไปรันใน Ubuntu
+
+---
+
 ## ภาพรวม: พิมพ์คำสั่งที่หน้าต่างไหน
 
 | หน้าต่าง | บรรทัดคำสั่งหน้าตาแบบนี้ | ใช้ในขั้นตอน |
@@ -29,7 +40,7 @@
 
 ## 0. ล้างสิ่งที่เคยลองทำใน PowerShell (ถ้ามี)
 
-ถ้าเคยพิมพ์คำสั่งของใบงานใน PowerShell ในโฟลเดอร์ `labs\sc677704-airflow` จนเกิดโฟลเดอร์ `.venv` (หรือ `.venv\bin\activate` ที่เป็นโฟลเดอร์) ให้ลบทิ้งก่อน เพราะ venv ที่ใช้จริงจะสร้างใหม่ใน Ubuntu
+ถ้าเคยพิมพ์คำสั่งของใบงานใน PowerShell ในโฟลเดอร์ `labs\sc677704-airflow` จนเกิดโฟลเดอร์ `.venv` (หรือ `.venv\bin\activate` ที่เป็นโฟลเดอร์) ให้ลบทิ้งก่อน เพราะวิธี A จะสร้าง venv ใหม่ใน Ubuntu ส่วนวิธี B จะสร้างใหม่ให้ถูกต้องในข้อ 12.1
 
 1. ถ้าบรรทัดคำสั่งมี `(.venv)` นำหน้า ให้ปิดก่อน
 
@@ -333,3 +344,101 @@ airflow standalone
 | เครื่องช้า และ Task Manager แสดง `Vmmem` หรือ `VmmemWSL` ใช้หน่วยความจำมาก | คือ WSL ที่ยังทำงานอยู่ หยุด Airflow แล้วรัน `wsl --shutdown` ใน PowerShell |
 
 ปัญหาเกี่ยวกับตัว Airflow เอง เช่น `database is locked` หรือไม่เห็น DAG ในหน้าเว็บ ดูตารางในใบงานต้นฉบับข้อ 9
+
+---
+
+## 12. ทางเลือก: ติดตั้ง Airflow ใน .venv บน Windows ด้วย Python
+
+ใช้เมื่อต้องการ **เขียนและตรวจโค้ด DAG บน Windows** เช่น ให้ VS Code ช่วย autocomplete และเช็กว่าโค้ด import ได้ วิธีนี้ **ไม่ได้ทำให้ Airflow รันบน Windows ได้** ยังต้องใช้วิธี A เพื่อรัน DAG และถ่ายภาพหน้าจอส่งงาน
+
+| ทำได้บน Windows | ทำไม่ได้บน Windows |
+| --- | --- |
+| `pip install apache-airflow` | `airflow version`, `airflow db migrate`, `airflow standalone`, `airflow dags test` (ขึ้น `No module named 'fcntl'`) |
+| `from airflow.sdk import dag, task` และ autocomplete ใน VS Code | เปิดหน้าเว็บ `localhost:8080` |
+| ตรวจว่าไฟล์ DAG สร้าง DAG และ task ได้ถูกต้อง | Trigger DAG และดู log |
+
+> [!NOTE]
+> ถ้า `.venv` หลักของ repo ติดตั้ง Airflow ตาม [README](../../README.md) ขั้นที่ 5 ไว้แล้ว ใช้ตัวนั้นได้เลย ข้ามไปข้อ 12.3
+
+### 12.1 สร้างและเปิดใช้งาน .venv
+
+> หน้าต่าง: **PowerShell** (ธรรมดา ไม่ต้อง Run as administrator)
+
+เข้าโฟลเดอร์ `labs\sc677704-airflow` ของ repo แล้วรัน
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+- เมื่อ activate สำเร็จ บรรทัดคำสั่งจะเป็น `(.venv) PS ...\labs\sc677704-airflow>`
+- venv บน Windows เก็บไฟล์ activate ไว้ที่ `.venv\Scripts\` **ไม่มีโฟลเดอร์ `bin`** และไม่ต้องสร้างเอง
+- ถ้าใช้ Command Prompt ให้ activate ด้วย `.venv\Scripts\activate`
+- ถ้า PowerShell ขึ้น *running scripts is disabled on this system* ให้รัน `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` ครั้งเดียว แล้ว activate ใหม่
+
+### 12.2 ติดตั้ง Airflow
+
+> หน้าต่าง: **PowerShell** (activate แล้ว)
+
+คำสั่ง 4 บรรทัดเดียวกับข้อ 5 แต่เขียนแบบ PowerShell
+
+```powershell
+$AIRFLOW_VERSION = "3.4.0"
+$PYTHON_VERSION = python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+$CONSTRAINT_URL = "https://raw.githubusercontent.com/apache/airflow/constraints-$AIRFLOW_VERSION/constraints-$PYTHON_VERSION.txt"
+pip install "apache-airflow==$AIRFLOW_VERSION" --constraint $CONSTRAINT_URL
+```
+
+| Ubuntu (bash) | PowerShell |
+| --- | --- |
+| `AIRFLOW_VERSION=3.4.0` | `$AIRFLOW_VERSION = "3.4.0"` |
+| `PYTHON_VERSION="$(python -c ...)"` | `$PYTHON_VERSION = python -c ...` |
+| `${AIRFLOW_VERSION}` | `$AIRFLOW_VERSION` |
+
+Python บน Windows ต้องเป็นเวอร์ชัน 3.11–3.14 ไม่อย่างนั้นจะขึ้น 404 เพราะไม่มีไฟล์ constraints ของเวอร์ชันนั้น
+
+### 12.3 ตรวจการติดตั้ง
+
+> หน้าต่าง: **PowerShell** (activate แล้ว)
+
+```powershell
+pip show apache-airflow
+```
+
+ต้องเห็น `Version: 3.4.0` จากนั้นตรวจว่า import ได้
+
+```powershell
+python -c "import airflow; from airflow.sdk import dag, task; print('Airflow', airflow.__version__)"
+```
+
+บรรทัดสุดท้ายต้องเป็น `Airflow 3.4.0` ข้อความ `RuntimeWarning: Airflow currently can be run on POSIX-compliant Operating Systems` ที่ขึ้นก่อนหน้าเป็นคำเตือนปกติบน Windows
+
+### 12.4 ตรวจไฟล์ DAG ด้วย Python
+
+บน Windows ใช้ `airflow dags test` ไม่ได้ จึงตรวจด้วย Python ว่าไฟล์สร้าง DAG ได้ถูกต้องแทน
+
+1. บันทึกโค้ด `hello_etl.py` จากข้อ 7.2 ไว้ที่ `labs\sc677704-airflow\dags\hello_etl.py`
+2. รันในโฟลเดอร์ `labs\sc677704-airflow`
+
+   ```powershell
+   python -W ignore -c "import runpy; d = runpy.run_path('dags/hello_etl.py')['hello_etl'](); print(d.dag_id, sorted(d.task_ids))"
+   ```
+
+   ต้องได้ `hello_etl ['extract', 'load', 'transform']` ถ้าโค้ดพิมพ์ผิด จะขึ้น error พร้อมเลขบรรทัดที่ผิด
+
+3. นำไฟล์ไปรันจริงใน Ubuntu (วิธี A) โดยรันในหน้าต่าง Ubuntu
+
+   ```bash
+   cp "/mnt/d/<โฟลเดอร์ของ repo>/labs/sc677704-airflow/dags/hello_etl.py" ~/sc677704-airflow/dags/
+   ```
+
+### 12.5 ไม่ต้องตั้งค่า LOAD_EXAMPLES และ DAGS_FOLDER
+
+ใบงานข้อ 4 เพิ่มบรรทัด `export AIRFLOW__CORE__LOAD_EXAMPLES=False` และ `AIRFLOW__CORE__DAGS_FOLDER` ลงใน `.venv/bin/activate` ค่าทั้งสองใช้ตอน **รัน** Airflow เท่านั้น บน Windows ไม่ได้รัน Airflow จึงไม่ต้องตั้ง และไม่ต้องสร้างโฟลเดอร์ `bin`
+
+ถ้าต้องการตั้งค่าไว้ในหน้าต่าง PowerShell ที่เปิดอยู่ ใช้คำสั่งด้านล่าง ค่าจะหายไปเมื่อปิดหน้าต่าง
+
+```powershell
+$env:AIRFLOW__CORE__LOAD_EXAMPLES = "False"
+```
