@@ -1,0 +1,6 @@
+dag_id         : lab04_report_exercise
+task_id        : prepare_data
+execution_date : 2026-12-24
+run_id         : lab04x_wrongfile
+try_number     : 4
+error          : ไม่พบไฟล์: /home/tan/SC-677-704-Advanced-Data-Analytics/labs/airflow_lab/data/wrong.csv
