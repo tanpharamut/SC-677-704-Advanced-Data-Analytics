@@ -73,7 +73,7 @@ with DAG(
     task_extract = BashOperator(
         task_id="extract_bash",
         bash_command=(
-            "python3 " + str(Path(__file__).parent.parent / "scripts" / "extract_data.py") + " "
+            "python3 \"" + str(Path(__file__).parent.parent / "scripts" / "extract_data.py") + "\" "
             "--category {{ params.category }} "
             "--date {{ ds }}"
         ),
@@ -84,7 +84,7 @@ with DAG(
     # Task 2: PythonOperator import function จาก transform_data.py
     #
     # op_kwargs  → ส่งเป็น keyword arguments เข้า function โดยตรง
-    # provide_context=True → function รับ **context ได้
+    # function ที่มี **context จะได้รับ context อัตโนมัติ (Airflow 3 ตัด provide_context ออกแล้ว)
     #   - context["ds"]  → execution date
     #   - context["ti"]  → TaskInstance (XCom push/pull)
     # ──────────────────────────────────────────────────────────
@@ -95,7 +95,6 @@ with DAG(
             "top_n":    "{{ params.top_n | int }}",   # Jinja ใช้ได้ใน op_kwargs ด้วย
             "category": "{{ params.category }}",
         },
-        provide_context=True,   # เปิดให้รับ **context (ds, ti, ฯลฯ)
     )
 
     # ──────────────────────────────────────────────────────────

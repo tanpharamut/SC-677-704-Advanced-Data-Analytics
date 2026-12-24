@@ -13,7 +13,6 @@ import pandas as pd
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.bash import BashOperator
-from airflow.utils.dates import days_ago
 
 # ============================================================
 # กำหนด paths
@@ -29,7 +28,7 @@ def on_failure_callback(context):
     """เรียกเมื่อ task ล้มเหลว — ในระบบจริงอาจส่ง email หรือ Slack"""
     task_id = context["task_instance"].task_id
     dag_id = context["task_instance"].dag_id
-    execution_date = context["execution_date"]
+    execution_date = context.get("logical_date")   # Airflow 3 ตัด key "execution_date" ออกแล้ว
     exception = context.get("exception", "Unknown error")
 
     print(f"[ALERT] Task ล้มเหลว!")
@@ -253,7 +252,7 @@ with DAG(
     task_cleanup = BashOperator(
         task_id="cleanup_old_reports",
         # ลบรายงานที่เก่าเกิน 7 วัน
-        bash_command=f'find {REPORT_DIR} -name "daily_report_*.txt" -mtime +7 -delete && echo "Cleanup done"',
+        bash_command=f'find "{REPORT_DIR}" -name "daily_report_*.txt" -mtime +7 -delete && echo "Cleanup done"',
     )
 
     # Pipeline: prepare → kpi → report → notify → cleanup

@@ -30,6 +30,7 @@ def transform_and_rank(top_n: int = 5, category: str = "ALL", **context) -> dict
     Returns:
         dict ที่มี top products และ category stats
     """
+    top_n = int(top_n)   # ค่าจาก Jinja ใน op_kwargs เป็น string เสมอ ต้องแปลงเป็น int ก่อน
     exec_date = context.get("ds", "N/A")
     print(f"[transform] execution date: {exec_date}")
     print(f"[transform] top_n={top_n}, category={category}")

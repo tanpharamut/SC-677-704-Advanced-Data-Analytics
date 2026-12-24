@@ -37,7 +37,7 @@ def fetch_users(**context):
     response.raise_for_status()             # raise exception ถ้า status != 200
 
     users = response.json()
-    print(f"[fetch_users] ได้รับข้อมูล {len(users)} users")
+    print(f"[fetch_users] ดึงได้ {len(users)} users")
 
     # แสดงข้อมูล 3 คนแรก
     for user in users[:3]:
@@ -47,6 +47,10 @@ def fetch_users(**context):
     user_ids = [u["id"] for u in users]
     context["ti"].xcom_push(key="user_ids", value=user_ids)
     context["ti"].xcom_push(key="user_count", value=len(users))
+
+    # Push เฉพาะ summary (จำนวน + รายชื่อ) ตามใบงาน ไม่ push raw JSON ทั้งหมด
+    users_summary = {"count": len(users), "names": [u["name"] for u in users]}
+    context["ti"].xcom_push(key="users_summary", value=users_summary)
 
     return user_ids
 
@@ -123,7 +127,7 @@ def generate_report(**context):
     print("\n" + "=" * 55)
     print("   🌐 รายงานข้อมูลจาก JSONPlaceholder API")
     print("=" * 55)
-    print(f"  Execution Date  : {{ ds }}")
+    print(f"  Execution Date  : {context['ds']}")
     print(f"  Users ทั้งหมด   : {user_count} คน")
     print(f"  Posts (sample)  : {post_count} โพสต์")
     print(f"  Comments/Post1  : {comment_count} ความคิดเห็น")
